@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditAI - Unified Corporate Audit Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- External libraries loaded with defer; all calls guarded with try/catch -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 right-5 z-[70] hidden max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg no-print"></div>
+
+  <!-- ================= 1. AUTH VIEW ================= -->
+  <div id="view-auth" class="min-h-screen flex items-center justify-center p-4 py-10 bg-gradient-to-br from-blue-50 via-white to-slate-100">
+    <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 card-shadow-lg p-6 sm:p-8 fade-in">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-blue-700 flex items-center justify-center text-white mb-4 shadow-md shadow-blue-200">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Audit<span class="text-blue-700">AI</span></h1>
+        <p class="text-xs font-semibold uppercase tracking-wider text-blue-700 mt-1">Unified Corporate Audit Intelligence</p>
+        <p class="text-sm text-slate-500 mt-1">Sign in or register as a new auditor to access your workspace</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-6">
+        <button type="button" id="auth-tab-signin" onclick="switchAuthTab('signin')" class="py-2.5 px-3 rounded-lg text-sm font-semibold transition bg-white text-blue-700 shadow-sm">
+          Sign In
+        </button>
+        <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2.5 px-3 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+          Register as a New Auditor
+        </button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="signin-form" class="space-y-4">
+        <div>
+          <label for="signin-identifier" class="block text-sm font-medium text-slate-700 mb-1.5">Auditor Name or Membership Number</label>
+          <input type="text" id="signin-identifier" required placeholder="e.g., Aryan Gupta or M123456" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+        </div>
+        <div>
+          <label for="signin-password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+          <input type="password" id="signin-password" required placeholder="Enter your password" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+        </div>
+        <p id="signin-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+        <button type="submit" class="w-full py-3 px-4 bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <span>Sign In to AuditAI</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </button>
+        <p class="text-center text-xs text-slate-500 pt-1">
+          New to AuditAI?
+          <button type="button" onclick="switchAuthTab('register')" class="font-semibold text-blue-700 hover:underline">Register as a New Auditor</button>
+        </p>
+      </form>
+
+      <!-- Register as New Auditor (2 Steps) -->
+      <div id="register-auditor-box" class="hidden space-y-5">
+        <div class="flex items-center gap-2">
+          <div id="aud-step1-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-700 text-white whitespace-nowrap">
+            <span class="w-4 h-4 rounded-full bg-white text-blue-700 flex items-center justify-center text-[10px]">1</span>
+            Identity &amp; Photo
+          </div>
+          <div class="h-px flex-1 bg-slate-200"></div>
+          <div id="aud-step2-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 whitespace-nowrap">
+            <span class="w-4 h-4 rounded-full bg-slate-300 text-white flex items-center justify-center text-[10px]">2</span>
+            Professional Details
+          </div>
+        </div>
+
+        <!-- Auditor Step 1 -->
+        <div id="aud-reg-step1" class="space-y-5">
+          <div class="flex flex-col items-center">
+            <div class="w-24 h-24 rounded-full bg-blue-50 border-2 border-dashed border-blue-300 flex items-center justify-center overflow-hidden mb-3">
+              <img id="aud-photo-preview" src="" alt="Profile Photo" class="hidden w-full h-full object-cover" />
+              <svg id="aud-photo-icon" class="w-10 h-10 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+              </svg>
+            </div>
+            <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-semibold transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <span>Upload Profile Photo</span>
+              <input type="file" id="aud-photo-input" accept="image/*" class="hidden" onchange="handleAuditorPhoto(this)" />
+            </label>
+            <p class="text-[11px] text-slate-400 mt-1">JPG, PNG, or WebP (optional)</p>
+          </div>
+          <div>
+            <label for="aud-fullname" class="block text-sm font-medium text-slate-700 mb-1.5">Full Name *</label>
+            <input type="text" id="aud-fullname" placeholder="e.g., Aryan Gupta" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+          </div>
+          <p id="aud-step1-err" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+          <button type="button" onclick="auditorNextStep()" class="w-full py-3 px-4 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <span>Continue to Professional Details</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+
+        <!-- Auditor Step 2 -->
+        <form id="aud-reg-step2" class="hidden space-y-3.5 max-h-[58vh] overflow-y-auto pr-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="aud-email" class="block text-xs font-medium text-slate-700 mb-1">Email Address *</label>
+              <input type="email" id="aud-email" required placeholder="auditor@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-mobile" class="block text-xs font-medium text-slate-700 mb-1">Mobile Number *</label>
+              <input type="tel" id="aud-mobile" required placeholder="+91 98765 43210" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-type" class="block text-xs font-medium text-slate-700 mb-1">Auditor Type *</label>
+              <select id="aud-type" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="CA">CA</option>
+                <option value="CMA">CMA</option>
+                <option value="CS">CS</option>
+                <option value="Internal Auditor">Internal Auditor</option>
+                <option value="Statutory Auditor">Statutory Auditor</option>
+                <option value="Forensic Auditor">Forensic Auditor</option>
+              </select>
+            </div>
+            <div>
+              <label for="aud-membership" class="block text-xs font-medium text-slate-700 mb-1">Membership Number *</label>
+              <input type="text" id="aud-membership" required placeholder="e.g., 123456" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-qualification" class="block text-xs font-medium text-slate-700 mb-1">Qualification *</label>
+              <input type="text" id="aud-qualification" required placeholder="CA, M.Com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-experience" class="block text-xs font-medium text-slate-700 mb-1">Experience *</label>
+              <input type="text" id="aud-experience" required placeholder="5 Years" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-org" class="block text-xs font-medium text-slate-700 mb-1">Organization / Firm Name *</label>
+              <input type="text" id="aud-org" required placeholder="ABC &amp; Associates" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-spec" class="block text-xs font-medium text-slate-700 mb-1">Specialization *</label>
+              <input type="text" id="aud-spec" required placeholder="Financial, GST, Tax" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-location" class="block text-xs font-medium text-slate-700 mb-1">State / City *</label>
+              <input type="text" id="aud-location" required placeholder="West Bengal / Kolkata" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-status" class="block text-xs font-medium text-slate-700 mb-1">Professional Status *</label>
+              <select id="aud-status" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="Practising">Practising</option>
+                <option value="Employed">Employed</option>
+              </select>
+            </div>
+            <div>
+              <label for="aud-pass" class="block text-xs font-medium text-slate-700 mb-1">Create Password *</label>
+              <input type="password" id="aud-pass" required minlength="4" placeholder="Create password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label for="aud-confirm-pass" class="block text-xs font-medium text-slate-700 mb-1">Confirm Password *</label>
+              <input type="password" id="aud-confirm-pass" required minlength="4" placeholder="Confirm password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+          </div>
+          <p id="aud-step2-err" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+          <div class="flex gap-3 pt-2">
+            <button type="submit" class="flex-1 py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+              Complete Registration &amp; Sign In
+            </button>
+            <button type="button" onclick="auditorPrevStep()" class="py-2.5 px-4 border border-slate-300 text-slate-700 text-sm font-medium rounded-xl hover:bg-slate-50 transition">
+              Back
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APP SHELL ================= -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 cursor-pointer shrink-0" onclick="navigate('dashboard')">
+          <div class="w-9 h-9 rounded-xl bg-blue-700 flex items-center justify-center text-white shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-lg font-extrabold tracking-tight text-slate-900 leading-none">Audit<span class="text-blue-700">AI</span></div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5 hidden sm:block">Corporate Audit Intelligence</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button type="button" onclick="openApiModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-slate-700 transition flex items-center gap-1.5">
+            <span id="nav-api-dot" class="w-2 h-2 rounded-full bg-blue-600"></span>
+            <span id="nav-api-text" class="hidden sm:inline">API Settings</span>
+          </button>
+
+          <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+
+          <div class="flex items-center gap-2">
+            <div id="nav-avatar" class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center overflow-hidden border border-blue-200 shrink-0">A</div>
+            <div class="hidden md:flex flex-col leading-tight">
+              <span id="nav-auditor-name" class="text-sm font-semibold text-slate-800">Auditor</span>
+              <span id="nav-membership" class="text-[10px] font-bold text-blue-700 uppercase tracking-wide"></span>
+            </div>
+          </div>
+
+          <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+
+          <button type="button" onclick="navigate('dashboard')" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-blue-700 hover:bg-blue-50 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span class="hidden sm:inline">Dashboard</span>
+          </button>
+
+          <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 transition">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <!-- ================= 2. DASHBOARD (3 CARDS) ================= -->
+      <section id="view-dashboard" class="fade-in">
+        <div class="max-w-5xl mx-auto">
+          <div class="mb-8">
+            <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Audit Workspace</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Welcome back, <span id="dash-auditor-name" class="text-blue-700">Auditor</span></h2>
+            <p class="text-sm text-slate-500 mt-1">Choose an action below to run an audit, register a company, or remove an existing company.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <button type="button" onclick="navigate('companies')" class="text-left group bg-white rounded-2xl border border-slate-200 hover:border-blue-600 p-8 card-shadow hover:card-shadow-lg transition-all flex flex-col justify-between">
+              <div>
+                <div class="w-14 h-14 rounded-2xl bg-blue-50 group-hover:bg-blue-700 text-blue-700 group-hover:text-white flex items-center justify-center mb-6 transition-colors">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 group-hover:text-blue-700 transition-colors">Do an Audit</h3>
+                <p class="text-sm text-slate-500 mt-2 leading-relaxed">Select a registered company, pick one of 12 audit types, upload documents, verify figures, and generate reports.</p>
+              </div>
+              <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-blue-700">
+                <span>Start Audit</span>
+                <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </div>
+            </button>
+
+            <button type="button" onclick="openAddCompany()" class="text-left group bg-white rounded-2xl border border-slate-200 hover:border-blue-600 p-8 card-shadow hover:card-shadow-lg transition-all flex flex-col justify-between">
+              <div>
+                <div class="w-14 h-14 rounded-2xl bg-blue-50 group-hover:bg-blue-700 text-blue-700 group-hover:text-white flex items-center justify-center mb-6 transition-colors">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 group-hover:text-blue-700 transition-colors">Add a Company</h3>
+                <p class="text-sm text-slate-500 mt-2 leading-relaxed">Complete the 3-step wizard with statutory details and all 27 mandatory registration documents.</p>
+              </div>
+              <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-blue-700">
+                <span>Register Company</span>
+                <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </div>
+            </button>
+
+            <button type="button" onclick="openRemoveModal()" class="text-left group bg-white rounded-2xl border border-slate-200 hover:border-red-500 p-8 card-shadow hover:card-shadow-lg transition-all flex flex-col justify-between">
+              <div>
+                <div class="w-14 h-14 rounded-2xl bg-red-50 group-hover:bg-red-600 text-red-600 group-hover:text-white flex items-center justify-center mb-6 transition-colors">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">Remove a Company</h3>
+                <p class="text-sm text-slate-500 mt-2 leading-relaxed">Delete a registered company with 2-step verification requiring your exact sign-in password.</p>
+              </div>
+              <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-red-600">
+                <span>Manage &amp; Remove</span>
+                <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </div>
+            </button>
+          </div>
+
+          <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-medium text-slate-500 uppercase">Registered Companies</div>
+                <div id="stat-companies" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
+              </div>
+              <div class="w-10 h-10 rounded-lg bg-slate-50 text-blue-700 flex items-center justify-center font-bold text-sm">CO</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-medium text-slate-500 uppercase">Supported Audit Types</div>
+                <div class="text-2xl font-bold text-slate-900 mt-0.5">12</div>
+              </div>
+              <div class="w-10 h-10 rounded-lg bg-slate-50 text-blue-700 flex items-center justify-center font-bold text-sm">12</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-medium text-slate-500 uppercase">Accepted Formats</div>
+                <div class="text-base font-bold text-slate-900 mt-1">PDF &bull; XLSX &bull; CSV &bull; IMG</div>
+              </div>
+              <div class="w-10 h-10 rounded-lg bg-slate-50 text-green-600 flex items-center justify-center font-bold text-sm">OK</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 3. ADD A COMPANY (3-STEP WIZARD) ================= -->
+      <section id="view-add-company" class="hidden fade-in">
+        <div class="max-w-3xl mx-auto">
+          <button type="button" onclick="navigate('dashboard')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Back to Dashboard
+          </button>
+
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-6 sm:p-8">
+            <h2 class="text-2xl font-bold text-slate-900">Add a New Company</h2>
+            <p class="text-sm text-slate-500 mt-1 mb-6">Complete all 3 steps to register a company with its 27 mandatory documents.</p>
+
+            <div class="flex items-center gap-2 sm:gap-3 mb-6">
+              <div id="co-step1-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-700 text-white whitespace-nowrap">1. Basic Info</div>
+              <div class="h-px flex-1 bg-slate-200"></div>
+              <div id="co-step2-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 whitespace-nowrap">2. Statutory Details</div>
+              <div class="h-px flex-1 bg-slate-200"></div>
+              <div id="co-step3-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 whitespace-nowrap">3. 27 Documents</div>
+            </div>
+
+            <!-- Step 1 -->
+            <form id="co-step1-form" class="space-y-4">
+              <div>
+                <label for="co-name" class="block text-sm font-medium text-slate-700 mb-1">Company Legal Name *</label>
+                <input type="text" id="co-name" required placeholder="e.g., Horizon Manufacturing Pvt Ltd" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="co-industry" class="block text-sm font-medium text-slate-700 mb-1">Industry *</label>
+                  <input type="text" id="co-industry" required placeholder="e.g., Manufacturing, IT, Retail" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div>
+                  <label for="co-fy" class="block text-sm font-medium text-slate-700 mb-1">Financial Year *</label>
+                  <select id="co-fy" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="FY 2025-26">FY 2025-26</option>
+                    <option value="FY 2024-25">FY 2024-25</option>
+                    <option value="FY 2026-27">FY 2026-27</option>
+                    <option value="FY 2023-24">FY 2023-24</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex gap-3 pt-2">
+                <button type="submit" class="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl transition">Continue to Statutory Details</button>
+                <button type="button" onclick="navigate('dashboard')" class="px-5 py-2.5 border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 transition">Cancel</button>
+              </div>
+            </form>
+
+            <!-- Step 2 -->
+            <form id="co-step2-form" class="hidden space-y-4">
+              <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-semibold uppercase text-blue-700">Registering Company</div>
+                  <div id="co-display-name" class="text-base font-bold text-slate-900"></div>
+                </div>
+                <button type="button" onclick="showCompanyStep(1)" class="text-xs font-semibold text-blue-700 hover:underline">Edit</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="co-gst" class="block text-sm font-medium text-slate-700 mb-1">GSTIN *</label>
+                  <input type="text" id="co-gst" required placeholder="27AAACA1234A1Z5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div>
+                  <label for="co-pan" class="block text-sm font-medium text-slate-700 mb-1">PAN *</label>
+                  <input type="text" id="co-pan" required placeholder="AAACA1234A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div>
+                  <label for="co-tan" class="block text-sm font-medium text-slate-700 mb-1">TAN *</label>
+                  <input type="text" id="co-tan" required placeholder="CALH12345A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div>
+                  <label for="co-cin" class="block text-sm font-medium text-slate-700 mb-1">CIN *</label>
+                  <input type="text" id="co-cin" required placeholder="U27100WB2020PTC123456" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div>
+                  <label for="co-email" class="block text-sm font-medium text-slate-700 mb-1">Contact Email *</label>
+                  <input type="email" id="co-email" required placeholder="accounts@company.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div>
+                  <label for="co-phone" class="block text-sm font-medium text-slate-700 mb-1">Phone *</label>
+                  <input type="tel" id="co-phone" required placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+              </div>
+              <div>
+                <label for="co-address" class="block text-sm font-medium text-slate-700 mb-1">Registered Address *</label>
+                <textarea id="co-address" rows="2" required placeholder="Sector 5, Salt Lake, Kolkata, West Bengal" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+              </div>
+              <div class="flex gap-3 pt-2">
+                <button type="submit" class="flex-1 py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl transition">Continue to Document Upload</button>
+                <button type="button" onclick="showCompanyStep(1)" class="py-2.5 px-5 border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 transition">Back</button>
+              </div>
+            </form>
+
+            <!-- Step 3: Mandatory 27 Documents -->
+            <div id="co-step3-box" class="hidden space-y-5">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Mandatory Categorized Registration Documents</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Upload all 27 documents across 10 categories (.pdf, .xlsx, .xls, .csv, .png, .jpg).</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-semibold text-slate-700">Registration Upload Progress</span>
+                  <span id="reg-docs-progress-text" class="text-xs font-bold text-blue-700">0 / 27 Uploaded (0%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="reg-docs-progress-bar" class="h-full bg-blue-600 transition-all duration-300 rounded-full" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div id="reg-docs-list" class="space-y-4 max-h-[420px] overflow-y-auto pr-1"></div>
+              <div class="flex gap-3 pt-4 border-t border-slate-200">
+                <button type="button" id="btn-complete-company" disabled onclick="completeCompanyRegistration()" class="flex-1 py-3 px-4 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-sm transition">
+                  Complete Registration
+                </button>
+                <button type="button" onclick="showCompanyStep(2)" class="py-3 px-5 border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 transition">Back</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 4. SELECT A COMPANY TO AUDIT (NO ADD BUTTON) ================= -->
+      <section id="view-companies" class="hidden fade-in">
+        <div class="mb-6">
+          <button type="button" onclick="navigate('dashboard')" class="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Back to Dashboard
+          </button>
+          <h2 class="text-2xl font-bold text-slate-900">Select a Company to Audit</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Choose a registered company below to select one of the 12 audit types.</p>
+        </div>
+        <div id="companies-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- ================= 5. SELECT AUDIT TYPE (12 TYPES) ================= -->
+      <section id="view-audit-types" class="hidden fade-in">
+        <button type="button" onclick="navigate('companies')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          Change Company
+        </button>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="sel-comp-initial" class="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-lg">C</div>
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-blue-700">Selected Company</div>
+              <h2 id="sel-comp-name" class="text-xl font-bold text-slate-900"></h2>
+              <div id="sel-comp-meta" class="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-4 gap-y-1"></div>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100 text-xs font-semibold self-start sm:self-center">12 Audit Types</span>
+        </div>
+
+        <div id="audit-types-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- ================= 6. AUDIT CHECKLIST & UPLOAD ================= -->
+      <section id="view-checklist" class="hidden fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <button type="button" onclick="navigate('audit-types')" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Change Audit Type
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="downloadStandardCSV()" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold rounded-lg transition">
+              Download Standard CSV Template
+            </button>
+            <button type="button" onclick="toggleMappingPanel()" class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg transition">
+              Map Columns &amp; Fields
+            </button>
+            <button type="button" onclick="resetAuditUploads()" class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 text-xs font-semibold rounded-lg transition">
+              Reset Uploads
+            </button>
+          </div>
+        </div>
+
+        <!-- Column Mapping Panel -->
+        <div id="mapping-panel" class="hidden mb-6 bg-white rounded-2xl border border-blue-200 card-shadow p-5 fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Map Columns &amp; Fields</h3>
+              <p class="text-xs text-slate-500">Map row labels from uploaded Excel/CSV files to standard AuditAI keys.</p>
+            </div>
+            <button type="button" onclick="toggleMappingPanel()" class="text-xs font-semibold text-slate-500 hover:text-slate-900">Close</button>
+          </div>
+          <div id="mapping-body" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Sticky Progress Bar -->
+        <div class="sticky top-16 z-20 bg-white/95 backdrop-blur rounded-2xl border border-slate-200 p-5 mb-6 card-shadow">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="chk-audit-badge" class="px-2.5 py-0.5 rounded-full bg-blue-700 text-white text-[11px] font-semibold"></span>
+                <span id="chk-comp-label" class="text-xs text-slate-500 font-medium"></span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Document Upload Checklist</h2>
+              <p class="text-xs text-slate-500">Accepts PDF, Excel (.xlsx/.xls), CSV, and images.</p>
+            </div>
+            <div class="text-right">
+              <div id="chk-progress-pct" class="text-2xl font-extrabold text-blue-700">0%</div>
+              <div class="text-xs font-medium text-slate-500">
+                <span id="chk-uploaded-count" class="text-green-600 font-semibold">0 Uploaded</span> &bull;
+                <span id="chk-pending-count" class="text-amber-600 font-semibold">0 Pending</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <div id="chk-progress-bar" class="h-full bg-blue-600 transition-all duration-300 rounded-full" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden mb-8">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <tr>
+                  <th class="py-3.5 px-4 w-12 text-center">#</th>
+                  <th class="py-3.5 px-4">Required Document</th>
+                  <th class="py-3.5 px-4 w-28">Type</th>
+                  <th class="py-3.5 px-4 w-80">Upload File</th>
+                  <th class="py-3.5 px-4 w-24 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="chk-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 card-shadow flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-slate-900">Ready to verify extracted data?</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Review and approve every extracted or mapped financial figure before generating the final report.</p>
+          </div>
+          <button type="button" onclick="openVerification()" class="w-full sm:w-auto px-8 py-3.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md shadow-blue-200 transition">
+            Proceed to Verification &amp; Review
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 7. VERIFICATION & REVIEW TABLE ================= -->
+      <section id="view-verify" class="hidden fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <button type="button" onclick="navigate('checklist')" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Back to Checklist
+          </button>
+          <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">Human-in-the-Loop Review</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 card-shadow mb-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Verification &amp; Review Table</h2>
+              <p class="text-xs text-slate-500 mt-1">Edit any value, verify the source, and check Approve for every figure you want included in the Final Report.</p>
+            </div>
+            <div id="verify-count" class="text-lg font-extrabold text-blue-700">0 Approved</div>
+          </div>
+          <div id="verify-bs-banner" class="hidden mt-4 p-3.5 rounded-xl border text-xs font-semibold"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden mb-6">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <tr>
+                  <th class="py-3 px-4">Standard Field</th>
+                  <th class="py-3 px-4 w-44">Value (Editable)</th>
+                  <th class="py-3 px-4">Source</th>
+                  <th class="py-3 px-4 w-28">Status</th>
+                  <th class="py-3 px-4 w-20 text-center">Approve</th>
+                </tr>
+              </thead>
+              <tbody id="verify-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 card-shadow flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p class="text-xs text-slate-500">Strict mode: zero random or mock numbers are ever generated.</p>
+          <button type="button" onclick="generateFinalReport()" class="w-full sm:w-auto px-8 py-3.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md shadow-blue-200 transition">
+            Approve &amp; Generate Final Report
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 8. FINAL REPORT ================= -->
+      <section id="view-report" class="hidden fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 no-print">
+          <button type="button" onclick="navigate('dashboard')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Back to Dashboard</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="navigate('verify')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Back to Verification</button>
+            <button type="button" onclick="window.print()" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm transition">Print Report</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 card-shadow mb-6 print-break">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-5">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-blue-700">AuditAI &bull; Executive Working Papers</div>
+              <h2 id="rep-title" class="text-2xl font-extrabold text-slate-900 mt-0.5"></h2>
+              <p id="rep-subtitle" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+            <span class="px-4 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-800 self-start sm:self-center">Verified Report</span>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 text-sm">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-[10px] text-slate-500 uppercase font-semibold">Company</div><div id="rep-company" class="font-bold text-slate-900 truncate mt-0.5"></div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-[10px] text-slate-500 uppercase font-semibold">Audit Type</div><div id="rep-audit" class="font-bold text-blue-700 truncate mt-0.5"></div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-[10px] text-slate-500 uppercase font-semibold">Docs Uploaded</div><div id="rep-docs" class="font-bold text-slate-900 mt-0.5"></div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-[10px] text-slate-500 uppercase font-semibold">Financial Year</div><div id="rep-fy" class="font-bold text-slate-900 mt-0.5"></div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-[10px] text-slate-500 uppercase font-semibold">Auditor</div><div id="rep-auditor" class="font-bold text-slate-900 truncate mt-0.5"></div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-[10px] text-slate-500 uppercase font-semibold">Date</div><div id="rep-date" class="font-bold text-slate-900 mt-0.5"></div></div>
+          </div>
+        </div>
+
+        <div id="rep-working-papers" class="space-y-6"></div>
+        <div id="rep-charts" class="mt-6 space-y-6"></div>
+
+        <!-- Collapsible Source Data Inspector -->
+        <div class="mt-6 bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden print-break">
+          <details>
+            <summary class="px-6 py-4 cursor-pointer flex items-center justify-between bg-slate-50 hover:bg-slate-100 transition select-none">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Extracted Source Data Inspector</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Inspect uploaded files and verified values used for calculations.</p>
+              </div>
+              <span class="text-xs font-semibold text-blue-700 px-3 py-1 rounded-full bg-blue-50 border border-blue-200">Toggle</span>
+            </summary>
+            <div id="rep-inspector" class="p-6 border-t border-slate-200 space-y-4 text-xs"></div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 mt-10 no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+        <strong class="text-slate-700">AuditAI</strong> &ndash; Unified Corporate Audit Intelligence
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================= REMOVE COMPANY 2-STEP MODAL ================= -->
+  <div id="modal-remove" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm no-print">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 card-shadow-lg p-6 fade-in">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200 mb-1">2-Step Verification</span>
+          <h3 class="text-xl font-bold text-slate-900">Remove a Company</h3>
+        </div>
+        <button type="button" onclick="closeRemoveModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="rem-step1" class="space-y-4">
+        <div>
+          <label for="rem-select" class="block text-sm font-medium text-slate-700 mb-1.5">Select Company to Remove</label>
+          <select id="rem-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+        </div>
+        <div class="flex gap-3">
+          <button type="button" onclick="removeNextStep()" class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition">Continue</button>
+          <button type="button" onclick="closeRemoveModal()" class="py-2.5 px-4 border border-slate-300 text-slate-700 text-sm font-medium rounded-xl hover:bg-slate-50">Cancel</button>
+        </div>
+      </div>
+
+      <form id="rem-step2" class="hidden space-y-4">
+        <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
+          Removing <strong id="rem-target-name"></strong> (<span id="rem-target-gst"></span>). Enter your exact sign-in password to confirm.
+        </div>
+        <div>
+          <label for="rem-password" class="block text-sm font-medium text-slate-700 mb-1.5">Auditor Sign-In Password</label>
+          <input type="password" id="rem-password" required placeholder="Enter your password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+        </div>
+        <p id="rem-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition">Confirm &amp; Remove</button>
+          <button type="button" onclick="removePrevStep()" class="py-2.5 px-4 border border-slate-300 text-slate-700 text-sm font-medium rounded-xl hover:bg-slate-50">Back</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= BACKEND API SETTINGS MODAL ================= -->
+  <div id="modal-api" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm no-print">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 card-shadow-lg p-6 fade-in">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-1">Parsing Pipeline</span>
+          <h3 class="text-xl font-bold text-slate-900">Backend API Settings</h3>
+        </div>
+        <button type="button" onclick="closeApiModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label for="api-url-input" class="block text-sm font-medium text-slate-700 mb-1">FastAPI Backend Base URL</label>
+          <input type="url" id="api-url-input" placeholder="http://localhost:8000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" id="api-use-toggle" class="w-4 h-4 accent-blue-700" />
+          <span class="text-xs font-medium text-slate-800">Use Python Backend OCR (/api/parse)</span>
+        </label>
+        <div id="api-test-result" class="hidden p-3 rounded-xl text-xs font-semibold border"></div>
+        <div class="flex gap-2">
+          <button type="button" onclick="testApiConnection()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-xl transition">Test Connection</button>
+          <button type="button" onclick="saveApiConfig()" class="flex-1 py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl transition">Save Settings</button>
+        </div>
+        <p class="text-[11px] text-slate-500">If the backend is offline, AuditAI automatically falls back to client-side SheetJS and PDF.js parsing.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <script src="js/config/storage-keys.js"></script>
+  <script src="js/config/default-companies.js"></script>
+  <script src="js/config/standard-fields.js"></script>
+  <script src="js/config/reg-categories.js"></script>
+  <script src="js/config/audit-types.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/utils/helpers.js"></script>
+  <script src="js/core/navigation.js"></script>
+  <script src="js/modules/auth.js"></script>
+  <script src="js/modules/remove-company.js"></script>
+  <script src="js/modules/add-company.js"></script>
+  <script src="js/modules/companies.js"></script>
+  <script src="js/modules/api-settings.js"></script>
+  <script src="js/modules/checklist.js"></script>
+  <script src="js/modules/verification.js"></script>
+  <script src="js/modules/report.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
